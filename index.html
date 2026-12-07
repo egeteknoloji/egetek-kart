@@ -163,6 +163,11 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 <div class="ov sh" id="fm"><div class="c sheet"><h2 style="margin-bottom:8px">Ekle</h2>
   <button data-fm="debt">💳 Borç gir</button><button data-fm="rem">⏰ Hatırlatma ekle</button><button data-fm="inst">🧾 Taksit ekle</button><button data-fm="card">➕ Kart ekle</button></div></div>
 <div class="ov sh" id="fp"><div class="c sheet"><div class="r"><h2>Hangi kart?</h2><button id="fpc">Kapat</button></div><div id="fpl" style="max-height:55vh;overflow:auto;margin-top:8px"></div></div></div>
+<div class="ov" id="xz"><div class="c" style="max-width:440px"><h2>Excel’den yükleme</h2><div id="xzb" style="margin-top:6px"></div>
+  <div class="m" style="margin-top:8px">Aynı ID’li kayıtlar güncellenir, ID’si boş satırlar yeni kayıt olur. Hiçbir kayıt silinmez. Yükleme sonrası “Geri al” ile geri dönebilirsin.</div>
+  <div style="margin-top:10px;display:grid;gap:6px"><button class="p" id="xzg">Yükle</button><button id="xzc">Vazgeç</button></div></div></div>
+<div class="ov" id="tz"><div class="c" style="max-width:460px;max-height:90vh;overflow:auto"><h2>Google Görevler’den aktar</h2><div class="m">Her liste için ne olduğunu seç, işaretlediklerin aktarılır. Aynı kartı ikinci kez aktarmaz.</div><div id="tzb"></div>
+  <div style="margin-top:10px;display:grid;gap:6px"><button class="p" id="tzg">Aktar</button><button id="tzc">Vazgeç</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="w">
   <div class="top"><div class="logo">EGETEK Kart</div>
@@ -189,7 +194,13 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
     <label>Tema</label><select id="thm"><option value="auto">Otomatik (cihaz ayarı)</option><option value="time">Saate göre (19:00-07:00 koyu)</option><option value="light">Açık</option><option value="dark">Koyu</option></select>
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px;color:inherit"><input type="checkbox" id="hid"> Tutarları gizle (•••• ₺)</label>
     <label>Yazı boyutu</label><select id="fsz"><option value="15">Normal</option><option value="17.5">Büyük</option></select>
-    <h2 style="margin-top:14px">Excel / CSV dışa aktar</h2>
+    <h2 style="margin-top:14px">Excel</h2>
+    <div class="chips"><button class="p" id="x-xlsx">Excel’e aktar (tüm kayıtlar)</button><button id="x-xin">Excel’den yükle…</button></div><input type="file" id="xif" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
+    <div class="m">Tüm kayıtların tek bir tabloda, düzenli sütunlarla iner (Kayıt türü sütunu: Kart, Borç, Hatırlatma, Taksit, Ödeme). Excel’de düzenleyip aynı dosyayı geri yükleyebilirsin; yüklemeden önce özet gösterilir, hiçbir kayıt silinmez.</div>
+    <h2 style="margin-top:14px">Google Görevler</h2>
+    <button id="x-gt">Google Görevler’den aktar</button>
+    <div class="m">Hesap kesim tarihi ve yıllık kart ücreti listelerini seçip kart / hatırlatma olarak aktarır. Yukarıdaki Google Client ID alanı dolu olmalı.</div>
+    <h2 style="margin-top:14px">CSV dışa aktar</h2>
     <div class="g"><div><label>Ödemeler dönemi</label><select id="xp"><option value="all">Tümü</option><option value="m0">Bu ay</option><option value="m1">Geçen ay</option><option value="y0">Bu yıl</option></select></div><div style="align-self:end"><button id="x-pays" style="width:100%">Ödemeler</button></div></div>
     <div class="chips"><button id="x-debts">Borçlar</button><button id="x-cards">Kartlar</button><button id="x-inst">Taksitler</button><button id="x-fees">Hatırlatmalar</button></div>
     <div class="m">Dosya Excel’de doğrudan açılır, Türkçe karakterler korunur.</div>
@@ -199,7 +210,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
     <h2 style="margin-top:18px;color:var(--bad)">Tehlikeli bölge</h2>
     <div class="m" style="margin:4px 0 8px">Bu cihazdaki tüm kayıtları siler. Geri alınamaz.</div>
     <button class="d" id="rst">Tüm verileri sıfırla</button>
-    <div class="m" style="margin-top:16px">EGETEK Kart · Sürüm 1.19</div>
+    <div class="m" style="margin-top:16px">EGETEK Kart · Sürüm 1.21</div>
   </div></div>
   <div class="tabs"><button data-t="main" class="on"><i>🏠</i><span>Ana sayfa</span></button><button data-t="cards"><i>💳</i><span>Kartlarım</span></button><button data-t="up"><i>📅</i><span>Yaklaşan</span></button><button data-t="hist"><i>🕘</i><span>Geçmiş</span></button><button data-t="set"><i>⚙️</i><span>Ayarlar</span></button></div>
 
@@ -883,6 +894,197 @@ $("x-inst").onclick=()=>{const L=live("inst"),cm=nowIdx();if(!L.length){alert("T
   dlCsv("egetek-taksitler-"+ymd(new Date())+".csv",[["Açıklama","Kart","Aylık taksit (₺)","Taksit sayısı","İlk taksit ayı","Bitiş ayı","Kalan taksit","Kalan tutar (₺)"]].concat(L.map(x=>{const f=instInfo(x,cm);return[x.label||"",instName(x),nf(x.amt),x.n,mLabel(f.s),mLabel(f.end),f.left,nf(f.left*(+x.amt||0))]})))};
 $("x-fees").onclick=()=>{const L=live("fees").sort((a,b)=>String(a.date).localeCompare(String(b.date)));if(!L.length){alert("Hatırlatma kaydı yok.");return}
   dlCsv("egetek-hatirlatmalar-"+ymd(new Date())+".csv",[["Tür","Açıklama","Yön","Şahsi/Ticari","Tarih","Tutar (₺)","Tekrar","Durum"]].concat(L.map(f=>[feeKind(f),lab(f),f.dir==="in"?"Tahsilat":"Ödeme",tname(f.type),fd(f.date),+f.amount>0?nf(f.amount):"",repText(f)||"Tek seferlik",f.done?(f.dir==="in"?"Tahsil edildi":"Ödendi"):"Açık"])))};
+/* ---------- Excel (.xlsx) dışa/içe aktarma ---------- */
+const XE=new TextEncoder(),XD=new TextDecoder(),XMIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const parts=[],cen=[],u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];let off=0;
+  files.forEach(([nm,data])=>{const nb=XE.encode(nm),crc=crc32(data);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,data);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+data.length});
+  const cs=cen.reduce((s,a)=>s+a.length,0),end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
+  return new Blob([...parts,...cen,end],{type:XMIME})}
+const xe=s=>String(s==null?"":s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const colL=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const dSerial=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5+25569:""};
+const xN=v=>{if(typeof v==="number")return v;v=String(v==null?"":v).replace(/[₺\s]|TL/gi,"");if(!v)return 0;if(/,/.test(v)||/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,"").replace(",",".");const n=parseFloat(v);return isNaN(n)?0:n};
+const xDate=v=>{if(v===""||v==null)return"";if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)+"-"+p2(d.getUTCDate())}
+  v=String(v).trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+p2(m[2])+"-"+p2(m[3]);m=v.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);if(m)return m[3]+"-"+p2(m[2])+"-"+p2(m[1]);return""};
+const REPS={"0":"Tek seferlik",y:"Her yıl",m:"Her ay",q:"3 ayda bir",w:"Her hafta"};
+const repFromTxt=t=>{t=norm(t);const k=Object.keys(REPS).find(k=>norm(REPS[k])===t);return k==null?"0":k};
+const cardByText=t=>{t=norm(t);if(!t)return null;const c=live("krt").find(c=>norm(cname(c))===t||norm(c.name||"")===t);if(c)return c.id;const p=(XCTX.newCards||[]).find(x=>norm(x.text)===t);return p?p.id:null};
+let XCTX={};
+const UC=[["ID",11,"t"],["Kayıt türü",13,"t"],["Kart sahibi",22,"t"],["Kart / Açıklama",30,"t"],["Banka",15,"t"],["Özellik",20,"t"],["Son 4 hane",10,"t"],["Kart ağı",12,"t"],["Şahsi/Ticari",11,"t"],["Tarih",12,"d"],["Tutar (₺)",14,"n"],["Ödenen (₺)",14,"n"],["Kalan (₺)",14,"X"],["Limit (₺)",14,"n"],["Hesap kesim günü",11,"i"],["Saat",8,"t"],["Taksit sayısı",9,"i"],["İlk taksit ayı (YYYY-AA)",13,"t"],["Toplam (₺)",14,"n"],["Tekrar",13,"t"],["Önceden hatırlat (gün)",11,"i"],["Durum (Açık/Ödendi)",12,"t"],["Çeşit",20,"t"],["Dönem",10,"t"],["Kart ID",11,"t"],["Not",28,"t"]].map(a=>({h:a[0],w:a[1],t:a[2]}));
+const holderOf=r=>{const c=cardOf(r.cardId);return c?c.holder||"":""};
+/* her kayıt türü: label=Kayıt türü sütunundaki ad, cols: u=Excel sütun başlığı, k=içe aktarma alanı, t=ayrıştırma türü, f=dışa aktarma değeri */
+const SHEETS=[
+ {k:"krt",label:"Kart",rows:()=>live("krt").sort((a,b)=>String(a.holder||"").localeCompare(String(b.holder||""),"tr")||cname(a).localeCompare(cname(b),"tr")),
+  cols:[{u:"ID",t:"t",k:"id",f:r=>r.id},{u:"Kart sahibi",t:"t",k:"holder",f:r=>r.holder||""},{u:"Kart / Açıklama",f:r=>cname(r)},{u:"Banka",t:"t",k:"bank",f:r=>r.bank||""},{u:"Özellik",t:"t",k:"feature",f:r=>r.feature||""},{u:"Son 4 hane",t:"t",k:"last4",f:r=>r.last4||""},
+   {u:"Kart ağı",t:"t",k:"net",f:r=>r.net&&NETS[r.net]?NETS[r.net]:""},{u:"Şahsi/Ticari",t:"t",k:"type",f:r=>tname(r.type)},{u:"Limit (₺)",t:"n",k:"limit",f:r=>+r.limit||0},{u:"Hesap kesim günü",t:"i",k:"cutDay",f:r=>+r.cutDay||""},
+   {u:"Saat",t:"t",k:"time",f:r=>r.time||"09:00"},{u:"Not",t:"t",k:"note",f:r=>r.note||""},{u:"Kalan (₺)",f:r=>+r.limit>0?Math.max(0,r.limit-used(r.id)):""}],
+  fix(o){if(!o.bank)return"Banka boş";const cu=+o.cutDay;if(!(cu>=1&&cu<=31))return"Hesap kesim günü 1-31 olmalı";o.cutDay=cu;o.type=/ticari/i.test(o.type||"")?"ticari":"sahsi";
+   if(o.last4!==undefined){o.last4=String(o.last4).replace(/\.0$/,"");if(o.last4&&o.last4.length<4)o.last4=o.last4.padStart(4,"0")}
+   if(o.net!==undefined){const t=norm(o.net),k=Object.keys(NETS).find(k=>norm(NETS[k])===t||k===t);o.net=k||(o.net?"other":"none")}
+   if(!o.time||!/^\d{1,2}:\d{2}/.test(o.time))o.time="09:00";o.name=cname(o);return null}},
+ {k:"debts",label:"Borç",rows:()=>debts().sort((a,b)=>String(a.due).localeCompare(String(b.due))),
+  cols:[{u:"ID",t:"t",k:"id",f:r=>r.id},{u:"Kart ID",t:"t",k:"cardId",f:r=>r.cardId||""},{u:"Kart / Açıklama",t:"t",k:"label",f:r=>lab(r)||""},{u:"Kart sahibi",f:holderOf},
+   {u:"Şahsi/Ticari",t:"t",k:"type",f:r=>tname(r.type)},{u:"Dönem",t:"t",k:"period",f:r=>r.period||""},{u:"Tutar (₺)",t:"n",k:"amount",f:r=>+r.amount||0},{u:"Ödenen (₺)",t:"n",k:"paidAmt",f:r=>r.done?+r.amount||0:+r.paidAmt||0},
+   {u:"Kalan (₺)",f:r=>r.done?0:rem(r)},{u:"Tarih",t:"d",k:"due",f:r=>r.due||""},{u:"Durum (Açık/Ödendi)",t:"t",k:"done",f:r=>r.done?"Ödendi":"Açık"},{u:"Çeşit",t:"t",k:"ek",f:r=>r.ek?"Ek borç":"Ana borç"},{u:"Not",t:"t",k:"note",f:r=>r.note||""}],
+  fix(o,old){if(!o.due)return"Tarih (son ödeme) yok veya okunamadı";if(!(o.amount>=0))return"Tutar okunamadı";
+   let cid=o.cardId&&S.krt[o.cardId]&&!S.krt[o.cardId].del?o.cardId:(o.cardId===undefined&&old?old.cardId:null);if(!cid&&o.label)cid=cardByText(o.label);
+   const c=cid?(S.krt[cid]?cardOf(cid):(XCTX.newCards||[]).find(x=>x.id===cid)&&{id:cid,type:"sahsi"}):null;
+   if(c){o.cardId=cid;if(S.krt[cid])o.label=cname(cardOf(cid));o.type=c.type||"sahsi"}else{o.cardId="";if(!o.label)return"Kart veya açıklama yok";o.type=/ticari/i.test(o.type||"")?"ticari":"sahsi"}
+   o.done=typeof o.done==="boolean"?o.done:/ödendi|odendi/i.test(String(o.done));o.ek=typeof o.ek==="boolean"?o.ek:/^ek/i.test(String(o.ek));o.paidAmt=o.done?o.amount:Math.min(+o.paidAmt||0,o.amount);if(!o.done&&old&&old.hidden)o.hidden=false;return null}},
+ {k:"fees",label:"Hatırlatma",rows:()=>live("fees").sort((a,b)=>String(a.date).localeCompare(String(b.date))),
+  cols:[{u:"ID",t:"t",k:"id",f:r=>r.id},{u:"Çeşit",t:"t",k:"cat",f:r=>r.dir==="in"?"Tahsilat":(r.cat||"Kart aidatı")},{u:"Kart / Açıklama",t:"t",k:"label",f:r=>lab(r)||""},{u:"Kart ID",t:"t",k:"cardId",f:r=>r.cardId||""},{u:"Kart sahibi",f:holderOf},
+   {u:"Şahsi/Ticari",t:"t",k:"type",f:r=>tname(r.type)},{u:"Tarih",t:"d",k:"date",f:r=>r.date||""},{u:"Saat",t:"t",k:"time",f:r=>r.time||"09:00"},
+   {u:"Tutar (₺)",t:"n",k:"amount",f:r=>+r.amount||0},{u:"Tekrar",t:"t",k:"rep",f:r=>REPS[repOf(r)||"0"]||"Tek seferlik"},{u:"Önceden hatırlat (gün)",t:"i",k:"pre",f:r=>preDays(r)},{u:"Durum (Açık/Ödendi)",t:"t",k:"done",f:r=>r.done?"Ödendi":"Açık"}],
+  fix(o,old){if(!o.date)return"Tarih yok veya okunamadı";let cid=o.cardId&&S.krt[o.cardId]&&!S.krt[o.cardId].del?o.cardId:"";const c=cid?cardOf(cid):null;
+   if(c){o.cardId=cid;o.label=cname(c);o.type=c.type}else{o.cardId="";if(!o.label)return"Açıklama veya kart yok";o.type=/ticari/i.test(o.type||"")?"ticari":"sahsi"}
+   const ct=String(o.cat==null?"":o.cat).trim();o.dir=/tahsil/i.test(ct)?"in":"out";o.cat=o.dir==="in"?(old&&old.dir==="in"&&old.cat?old.cat:"Diğer"):(ct||"Kart aidatı");
+   {const rv=String(o.rep==null?"":o.rep),cd=rv==="1"?"y":(rv!==""&&REPS[rv]!==undefined?rv:repFromTxt(rv));o.rep=cd==="0"?0:cd}
+   o.pre=Number.isFinite(o.pre)?o.pre:1;if(!o.time||!/^\d{1,2}:\d{2}/.test(o.time))o.time="09:00";o.done=typeof o.done==="boolean"?o.done:/ödendi|odendi|tahsil edildi/i.test(String(o.done));
+   o.dom=new Date(o.date+"T00:00").getDate();return null}},
+ {k:"inst",label:"Taksit",rows:()=>live("inst"),
+  cols:[{u:"ID",t:"t",k:"id",f:r=>r.id},{u:"Kart / Açıklama",t:"t",k:"label",f:r=>r.label||""},{u:"Kart ID",t:"t",k:"cardId",f:r=>r.cardId||""},{u:"Kart sahibi",f:holderOf},{u:"Tutar (₺)",t:"n",k:"amt",f:r=>+r.amt||0},{u:"Taksit sayısı",t:"i",k:"n",f:r=>+r.n||0},
+   {u:"İlk taksit ayı (YYYY-AA)",t:"t",k:"start",f:r=>r.start||""},{u:"Toplam (₺)",t:"n",k:"tot",f:r=>+r.tot||0},{u:"Kalan (₺)",f:r=>instInfo(r,nowIdx()).left*(+r.amt||0)}],
+  fix(o,old){if(!(o.amt>0))return"Aylık taksit (Tutar) okunamadı";if(!(o.n>=1))return"Taksit sayısı okunamadı";
+   const m=String(o.start||"").match(/^(\d{4})-(\d{1,2})/);if(!m)return"İlk taksit ayı YYYY-AA olmalı (örn. 2026-12)";o.start=m[1]+"-"+p2(m[2]);
+   let cid=o.cardId&&S.krt[o.cardId]&&!S.krt[o.cardId].del?o.cardId:"";o.cardId=cid;if(!cid&&!o.label)return"Kart veya açıklama yok";if(!(o.tot>0))o.tot=Math.round(o.amt*o.n*100)/100;return null}},
+ {k:"pays",label:"Ödeme",rows:()=>live("pays").sort((a,b)=>String(a.date).localeCompare(String(b.date))),
+  cols:[{u:"ID",t:"t",k:"id",f:r=>r.id},{u:"Tarih",t:"d",k:"date",f:r=>r.date||""},{u:"Kart / Açıklama",t:"t",k:"label",f:r=>r.label||""},{u:"Şahsi/Ticari",t:"t",k:"type",f:r=>tname(r.type)},{u:"Çeşit",t:"t",k:"kind",f:r=>r.kind||""},{u:"Tutar (₺)",t:"n",k:"amount",f:r=>+r.amount||0}],
+  fix(o){if(!o.date)return"Tarih yok veya okunamadı";if(!(o.amount>0))return"Tutar okunamadı";o.type=/ticari/i.test(o.type||"")?"ticari":"sahsi";return null}}
+];
+function xCell(c,v,ri,ci){const r=colL(ci)+(ri+1);if(c.t==="d"){const s=dSerial(v);return s===""?`<c r="${r}"/>`:`<c r="${r}" s="2"><v>${s}</v></c>`}
+  if(c.t==="n"||c.t==="X"||c.t==="i"){if(v===""||v==null||isNaN(+v))return`<c r="${r}"/>`;return`<c r="${r}" s="${c.t==="i"?0:3}"><v>${+v}</v></c>`}
+  v=v==null?"":String(v);if(v==="")return`<c r="${r}"/>`;return`<c r="${r}"${c.h==="ID"||c.h==="Kart ID"?' s="4"':""} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}
+function xSheet(cols,rows,fz){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">'+(fz?'<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/>':'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>'+cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c.w}" customWidth="1"/>`).join("")+'</cols><sheetData>';
+  x+='<row r="1" ht="32" customHeight="1">'+cols.map((c,i)=>`<c r="${colL(i)}1" s="${c.t==="X"?5:1}" t="inlineStr"><is><t>${xe(c.h)}</t></is></c>`).join("")+"</row>";
+  rows.forEach((row,ri)=>{x+=`<row r="${ri+2}">`+cols.map((c,ci)=>xCell(c,row[ci],ri+1,ci)).join("")+"</row>"});
+  return x+`</sheetData><autoFilter ref="A1:${colL(cols.length-1)}${rows.length+1}"/></worksheet>`}
+function xInfoSheet(){const L=["EGETEK Kart — Excel dosyası","","Tüm kayıtlar “Kayıtlar” sayfasında, her satır bir kayıttır. Satırın ne olduğu “Kayıt türü” sütununda yazar: Kart, Borç, Hatırlatma, Taksit, Ödeme.","Belirli bir türü görmek için “Kayıt türü” başlığındaki filtre okunu kullanın.","Uygulamaya geri yüklemek için: Ayarlar > Excel’den yükle.","ID dolu satır = mevcut kayıt güncellenir. ID boş satır = yeni kayıt olarak eklenir (Kayıt türü’nü doldurun).","ID ve Kart ID sütunlarını değiştirmeyin; kayıtlar bunlarla eşleşir.","Satırı dosyadan silmek, yüklerken kaydı silmez. Silmek için uygulamada Sil’i kullanın.","Gri başlıklı sütun (Kalan) bilgi amaçlıdır, yüklemede dikkate alınmaz. Her kayıt türü yalnızca kendi sütunlarını kullanır, diğerleri boş kalır.","Tarihleri gg.aa.yyyy yazın, tutarlarda ondalık için virgül kullanın.","Şahsi/Ticari: Şahsi veya Ticari · Durum: Açık veya Ödendi · Tekrar: Tek seferlik, Her yıl, Her ay, 3 ayda bir, Her hafta.","Tarih: Borç’ta son ödeme, Hatırlatma’da hatırlatma tarihi, Ödeme’de ödeme tarihi. Taksit’te tutar aylık taksittir.","Çeşit: Borç’ta Ana borç / Ek borç, Hatırlatma’da kategori (Tahsilat = tahsilat), Ödeme’de ödemenin çeşidi."];
+  return xSheet([{h:"Bilgi",w:130,t:"t"}],L.map(x=>[x]),false)}
+function xBuild(){const names=["Kayıtlar","Okuyun"],ct=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'];
+  const all=[];SHEETS.forEach(T=>T.rows().forEach(rec=>all.push(UC.map(uc=>{if(uc.h==="Kayıt türü")return T.label;const c=T.cols.find(c=>c.u===uc.h);return c?c.f(rec):""}))));
+  const sheets=[xSheet(UC,all,true),xInfoSheet()];
+  names.forEach((n,i)=>ct.push(`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`));ct.push("</Types>");
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")+"</sheets></workbook>";
+  const wr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")+`<Relationship Id="rId${names.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const root='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF777777"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B5FFF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF7B8794"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const files=[["[Content_Types].xml",ct.join("")],["_rels/.rels",root],["xl/workbook.xml",wb],["xl/_rels/workbook.xml.rels",wr],["xl/styles.xml",st]].concat(sheets.map((x,i)=>["xl/worksheets/sheet"+(i+1)+".xml",x]));
+  return zipStore(files.map(([n,t])=>[n,XE.encode(t)]))}
+$("x-xlsx").onclick=()=>{if(!SHEETS.some(s=>S[s.k]&&s.rows().length)){alert("Aktarılacak kayıt yok.");return}
+  try{dlFile("egetek-kayitlar-"+ymd(new Date())+".xlsx",XMIME,xBuild());toast("Excel dosyası hazır")}catch(e){alert("Excel dosyası oluşturulamadı: "+(e.message||e))}};
+/* --- okuma --- */
+function unzipIdx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error("Geçerli bir .xlsx dosyası değil");const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=XD.decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+    const lnl=dv.getUint16(lo+26,true),lel=dv.getUint16(lo+28,true),ds=lo+30+lnl+lel;out[name]={meth,raw:u.subarray(ds,ds+cs)}}
+  return out}
+async function zget(z,name){const f=z[name];if(!f)return null;if(f.meth===0)return XD.decode(f.raw);if(f.meth!==8)throw new Error("Desteklenmeyen sıkıştırma türü");
+  if(typeof DecompressionStream==="undefined")throw new Error("Bu tarayıcı dosyayı açamıyor (Chrome’u güncelle)");
+  const ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(f.raw);w.close();return XD.decode(await new Response(ds.readable).arrayBuffer())}
+async function readXlsx(buf){const z=unzipIdx(buf),dp=new DOMParser(),P=t=>dp.parseFromString(t,"application/xml");
+  const wbx=await zget(z,"xl/workbook.xml"),rx=await zget(z,"xl/_rels/workbook.xml.rels");if(!wbx||!rx)throw new Error("Geçerli bir Excel dosyası değil");
+  const wb=P(wbx),rmap={};[...P(rx).getElementsByTagName("Relationship")].forEach(r=>rmap[r.getAttribute("Id")]=r.getAttribute("Target"));
+  let ss=[];const sst=await zget(z,"xl/sharedStrings.xml");if(sst)ss=[...P(sst).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join(""));
+  const out={};
+  for(const sh of [...wb.getElementsByTagName("sheet")]){const name=sh.getAttribute("name"),rid=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+    let t=(rmap[rid]||"").replace(/^\/?(xl\/)?/,"xl/");const xml=await zget(z,t);if(!xml)continue;const rows=[];
+    [...P(xml).getElementsByTagName("row")].forEach((r,rn)=>{const arr=[];[...r.getElementsByTagName("c")].forEach(c=>{const ref=c.getAttribute("r")||"",m=ref.match(/^([A-Z]+)/);if(!m)return;let ci=0;for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci--;
+      const ty=c.getAttribute("t"),v=c.getElementsByTagName("v")[0],is=c.getElementsByTagName("is")[0];let val="";
+      if(ty==="s")val=ss[+(v&&v.textContent)]||"";else if(ty==="inlineStr")val=is?[...is.getElementsByTagName("t")].map(x=>x.textContent).join(""):"";else if(ty==="str")val=v?v.textContent:"";else if(ty==="b")val=v&&v.textContent==="1"?"1":"0";else if(v&&v.textContent!==""){val=Number(v.textContent);if(isNaN(val))val=v.textContent}
+      arr[ci]=val});rows[(+r.getAttribute("r")||rn+1)-1]=arr});out[name]=rows}
+  return out}
+/* --- analiz / önizleme / uygulama --- */
+function xParse(c,v){if(v===undefined)return undefined;if(c.t==="d")return xDate(v);if(c.t==="n")return Math.round(xN(v)*100)/100;if(c.t==="i"){const n=parseInt(xN(v),10);return isNaN(n)?undefined:n}
+  if(typeof v==="number")return Number.isInteger(v)?String(v):String(v);return String(v==null?"":v).trim()}
+function xAnalyze(data){XCTX={newCards:[]};let rows=null;
+  for(const nm of Object.keys(data)){const h=(data[nm][0]||[]).map(x=>norm(String(x==null?"":x)));if(h.includes("kayit turu")){rows=data[nm];break}}
+  if(!rows)return[];const ix={};(rows[0]||[]).forEach((h,i)=>{if(h!=null&&h!=="")ix[norm(String(h))]=i});
+  const tix=ix["kayit turu"],tmap={};SHEETS.forEach(s=>tmap[norm(s.label)]=s);
+  const res=SHEETS.map(sh=>({sh,ins:[],upd:[],same:0,err:[]})),byK={},bad={sh:{label:"Kayıt türü belirsiz"},ins:[],upd:[],same:0,err:[]};res.forEach(r=>byK[r.sh.k]=r);
+  const list=[];for(let ri=1;ri<rows.length;ri++){const row=rows[ri];if(!row||row.every(v=>v===""||v==null))continue;list.push({ri,row,t:tmap[norm(String(row[tix]==null?"":row[tix]))]})}
+  list.sort((a,b)=>(a.t&&a.t.k==="krt"?0:1)-(b.t&&b.t.k==="krt"?0:1)||a.ri-b.ri);
+  list.forEach(({ri,row,t})=>{if(!t){bad.err.push("Satır "+(ri+1)+": Kayıt türü boş ya da tanınmıyor (Kart, Borç, Hatırlatma, Taksit, Ödeme)");return}
+    const r=byK[t.k],o={};t.cols.forEach(c=>{if(!c.k)return;const i=ix[norm(c.u)];if(i==null)return;const v=xParse(c,row[i]);if(v!==undefined)o[c.k]=v});
+    const id=o.id;delete o.id;const old=id&&S[t.k][id]&&!S[t.k][id].del?S[t.k][id]:null,eo=Object.assign({},old||{},o),er=t.fix(eo,old);
+    if(er){r.err.push("Satır "+(ri+1)+" ("+t.label+"): "+er);return}
+    const nz=v=>v==null||v===""||v===false||v===0?"":String(v),patch={};Object.keys(eo).forEach(k=>{if(old&&nz(old[k])===nz(eo[k]))return;patch[k]=eo[k]});
+    if(old){if(Object.keys(patch).length)r.upd.push({id,o:patch,n:Object.keys(patch).length});else r.same++}
+    else{const nid=id||uid();r.ins.push({id:nid,o:eo});if(t.k==="krt")XCTX.newCards.push({id:nid,text:cname(eo)})}});
+  if(bad.err.length)res.push(bad);return res.filter(r=>r.ins.length+r.upd.length+r.same+r.err.length>0)}
+function xApply(res){setAct("Excel’den yükleme");const now=Date.now();let n=0;
+  res.forEach(r=>{[...r.ins,...r.upd].forEach(x=>{const old=S[r.sh.k][x.id]&&!S[r.sh.k][x.id].del?S[r.sh.k][x.id]:{};const o=Object.assign({},x.o);
+    if(r.sh.k==="krt"&&o.holder){const hk=norm(o.holder),ex=holders(live("krt").filter(c=>c.id!==x.id)).find(h=>h.key===hk);if(ex&&ex.key)o.holder=ex.name}
+    S[r.sh.k][x.id]=Object.assign({},old,o,{u:now});n++})});
+  save();return n}
+let xRes=null;
+$("x-xin").onclick=()=>$("xif").click();
+$("xif").onchange=async()=>{const f=$("xif").files[0];$("xif").value="";if(!f)return;
+  try{const data=await readXlsx(await f.arrayBuffer());xRes=xAnalyze(data);
+    if(!xRes.length){alert("Bu dosyada “Kayıt türü” sütunlu kayıt sayfası bulunamadı ya da içi boş. Uygulamanın verdiği Excel dosyasını kullan.");return}
+    const tot=xRes.reduce((s,r)=>s+r.ins.length+r.upd.length,0),errs=xRes.reduce((a,r)=>a.concat(r.err),[]);
+    $("xzb").innerHTML=xRes.map(r=>`<div class="r" style="padding:4px 0;border-bottom:1px dashed var(--bd)"><b>${esc(r.sh.label)}</b><span class="m">${r.ins.length} yeni · ${r.upd.length} güncellenecek · ${r.same} aynı${r.err.length?` · <span style="color:var(--bad)">${r.err.length} hatalı</span>`:""}</span></div>`).join("")+
+      (errs.length?`<div class="m" style="margin-top:8px;color:var(--bad)">Atlanan satırlar:<br>${errs.slice(0,8).map(esc).join("<br>")}${errs.length>8?"<br>… +"+(errs.length-8)+" satır daha":""}</div>`:"");
+    $("xzg").disabled=!tot;$("xzg").textContent=tot?`Yükle (${tot} kayıt)`:"Yüklenecek değişiklik yok";$("xz").classList.add("o")}
+  catch(e){alert("Excel dosyası okunamadı: "+(e.message||e))}};
+$("xzc").onclick=()=>{$("xz").classList.remove("o");xRes=null};
+$("xzg").onclick=()=>{if(!xRes)return;const n=xApply(xRes);xRes=null;$("xz").classList.remove("o");toast(n+" kayıt Excel’den yüklendi",true)};
+/* ---------- Google Görevler'den aktarma ---------- */
+const TSC="https://www.googleapis.com/auth/tasks.readonly",BANKALIAS=[[/paraf/i,"Halkbank"],[/axess|wings/i,"Akbank"],[/world/i,"Yapı Kredi"],[/maximum/i,"İş Bankası"],[/bonus/i,"Garanti BBVA"]];
+function gTasksToken(){if(!gId())return Promise.reject(new Error("Önce Google Client ID’yi girip Google ile bağlan."));
+  return loadGsi().then(()=>new Promise((res,rej)=>{const hint=(localStorage.getItem(GE)||"").trim(),cfg={client_id:gId(),scope:TSC,callback:r=>{r&&r.access_token?res(r.access_token):rej(new Error(r&&r.error||"İzin verilmedi"))},error_callback:e=>rej(new Error(e&&e.type==="popup_closed"?"Pencere kapatıldı":(e&&e.type)||"Pencere açılamadı"))};
+    if(hint)cfg.hint=hint;google.accounts.oauth2.initTokenClient(cfg).requestAccessToken({prompt:""})}))}
+async function tFetch(tok,url){const r=await fetch(url,{headers:{Authorization:"Bearer "+tok}});if(!r.ok){let m="";try{m=(await r.json()).error.message||""}catch(e){}throw new Error("Google Görevler hatası ("+r.status+")"+(m?": "+m:""))}return r.json()}
+async function tLoad(tok){const L=(await tFetch(tok,"https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=100")).items||[],out=[];
+  for(const l of L){let items=[],pt="";do{const j=await tFetch(tok,"https://tasks.googleapis.com/tasks/v1/lists/"+encodeURIComponent(l.id)+"/tasks?maxResults=100&showCompleted=false&showHidden=false"+(pt?"&pageToken="+encodeURIComponent(pt):""));items=items.concat(j.items||[]);pt=j.nextPageToken||""}while(pt);out.push({id:l.id,title:l.title||"Liste",items})}
+  return out}
+function tParse(txt){txt=String(txt||"");const l4=(txt.match(/\*+\s*(\d{4})\b/)||[])[1]||"";let rest=txt.replace(/\*+\s*\d{4}/,"").trim(),net="";
+  const nm=rest.match(/\b(troy|visa|master\s*card|mastercard|amex|american express)\b/i);if(nm){net=/troy/i.test(nm[1])?"troy":/visa/i.test(nm[1])?"visa":/amex|american/i.test(nm[1])?"amex":"mc";rest=rest.replace(nm[0],"")}
+  const toks=rest.split(/\s+/).filter(Boolean);let bank="",bi=-1;
+  for(let i=0;i<toks.length&&bi<0;i++){const b=BANKS.find(b=>norm(b.split(" ")[0])===norm(toks[i]));if(b){bank=b;bi=i}}
+  if(bi>=0){const words=bank.split(" ").map(norm);toks.splice(bi,1);for(let k=1;k<words.length;k++){const j=toks.findIndex(t=>norm(t)===words[k]);if(j>=0&&j===bi)toks.splice(j,1)}}
+  else{for(const [re,b] of BANKALIAS){if(re.test(rest)){bank=b;break}}if(!bank)bank=toks.shift()||""}
+  return{last4:l4,net,bank,feature:toks.join(" ").trim()}}
+const tDue=t=>t.due?String(t.due).slice(0,10):"";
+const tMoney=s=>{const m=String(s||"").match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(?:₺|TL)/i);return m?xN(m[1]):0};
+function tFindCard(p,holder,pend){const hk=norm(holder||""),all=live("krt").map(c=>({id:c.id,bank:c.bank,last4:c.last4,holder:c.holder,name:cname(c),type:c.type})).concat(pend||[]);
+  let c=p.last4?all.find(c=>c.last4===p.last4&&(!p.bank||norm(c.bank||"")===norm(p.bank))&&(!hk||!c.holder||norm(c.holder)===hk)):null;
+  if(!c&&p.last4)c=all.find(c=>c.last4===p.last4&&(!p.bank||norm(c.bank||"")===norm(p.bank)));
+  return c||null}
+function tCands(l){const out=[],seen={};(l.items||[]).filter(t=>t.title||t.notes).forEach(t=>{
+  const holder=String(t.title||"").trim(),nl=String(t.notes||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),ct=nl[0]||"",p=tParse(ct),note=nl.slice(1).join(" · "),due=tDue(t),all=holder+" "+nl.join(" "),type=/ticari/i.test(all)?"ticari":"sahsi";
+  const key=norm(holder)+"|"+(p.last4||norm(ct));if(seen[key])return;seen[key]=1;
+  if(l.mode==="krt"){const day=due?+due.slice(8,10):0,c={kind:"krt",gid:t.id,holder,bank:p.bank,feature:p.feature,last4:p.last4,net:p.net||"none",type,cutDay:day,note,time:"09:00",due};
+    c.text=cname(c);c.ok=!!(c.bank&&day>=1);c.why=!c.bank?"banka bulunamadı":day<1?"tarih yok":"";
+    const ex=live("krt").find(x=>x.gid===t.id||(p.last4&&x.last4===p.last4&&norm(x.bank||"")===norm(p.bank))||(!p.last4&&norm(cname(x))===norm(c.text)&&norm(x.holder||"")===norm(holder)));
+    if(ex){c.exists=true;c.sel=false}else c.sel=c.ok;out.push(c)}
+  else if(l.mode==="fee"){const amt=tMoney(all),c={kind:"fee",gid:t.id,holder,p,ct,amount:amt,date:due,type,note,text:ct||holder};c.ok=!!due;c.why=due?"":"tarih yok";
+    const ex=live("fees").find(x=>x.gid===t.id||(x.date===due&&norm(x.label||"")===norm(ct)));if(ex){c.exists=true;c.sel=false}else c.sel=c.ok;out.push(c)}});
+  return out}
+let TZ=null;
+const tGuess=t=>{t=norm(t);return/kesim/.test(t)?"krt":/ucret|aidat|yillik/.test(t)?"fee":"skip"};
+function tRender(){const el=$("tzb");el.innerHTML=TZ.map((l,li)=>{const cs=l.cands||[];return`<div style="margin:8px 0;padding:10px;border:1px solid var(--bd);border-radius:12px"><div><b>${esc(l.title)} <span class="m">(${l.items.length})</span></b><select data-tl="${li}" style="margin-top:6px"><option value="skip"${l.mode==="skip"?" selected":""}>Aktarma</option><option value="krt"${l.mode==="krt"?" selected":""}>Kart (hesap kesim günü)</option><option value="fee"${l.mode==="fee"?" selected":""}>Kart ücreti hatırlatması</option></select></div>`+
+  (l.mode==="skip"?"":cs.length?cs.map((c,ci)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px;color:inherit"><input type="checkbox" data-tc="${li}:${ci}"${c.sel?" checked":""}${c.exists||!c.ok?" disabled":""} style="margin-top:3px"><span>${c.kind==="krt"?`<b>${esc(c.holder)}</b> · ${esc(c.text)}<div class="m">hesap kesim günü ${c.cutDay||"?"} · ${tname(c.type)}${c.net&&c.net!=="none"?" · "+NETS[c.net]:""}</div>`:`<b>${esc(c.holder)}</b> · ${esc(c.text)}<div class="m">${c.date?fd(c.date):"tarih yok"} · her yıl${c.amount?" · "+tlReal(c.amount):""}</div>`}${c.exists?'<div class="m" style="color:var(--ok)">Zaten uygulamada var</div>':""}${c.why?`<div class="m" style="color:var(--bad)">Atlanır: ${esc(c.why)}</div>`:""}</span></label>`).join(""):'<div class="m">Bu listede aktarılacak görev yok.</div>')+"</div>"}).join("");
+  const n=TZ.reduce((s,l)=>s+(l.cands||[]).filter(c=>c.sel).length,0);$("tzg").disabled=!n;$("tzg").textContent=n?`Aktar (${n} kayıt)`:"Aktarılacak kayıt seçilmedi"}
+$("x-gt").onclick=async()=>{const b=$("x-gt"),tx=b.textContent;b.disabled=true;b.textContent="Google’a bağlanıyor…";
+  try{const tok=await gTasksToken();b.textContent="Görevler okunuyor…";const L=await tLoad(tok);if(!L.length)throw new Error("Hiç görev listesi bulunamadı");
+    TZ=L.map(l=>{l.mode=tGuess(l.title);return l});TZ.forEach(l=>l.cands=l.mode==="skip"?[]:tCands(l));tRender();$("tz").classList.add("o")}
+  catch(e){let m=e.message||String(e);if(/has not been used|disabled|accessNotConfigured/i.test(m))m+="\n\nGoogle Cloud’da Google Tasks API’yi etkinleştirmen gerekiyor.";if(/access_denied|403/i.test(m)&&!/Tasks API/i.test(m))m+="\n\nİzin verilmedi. Google Cloud > Veri erişimi bölümüne tasks.readonly iznini ekle ve hesabını test kullanıcısı yap.";alert(m)}
+  finally{b.disabled=false;b.textContent=tx}};
+$("tzb").addEventListener("change",e=>{const t=e.target;if(t.dataset.tl!=null){const l=TZ[+t.dataset.tl];l.mode=t.value;l.cands=l.mode==="skip"?[]:tCands(l);tRender()}else if(t.dataset.tc){const[a,b]=t.dataset.tc.split(":").map(Number);TZ[a].cands[b].sel=t.checked;tRender()}});
+$("tzc").onclick=()=>{$("tz").classList.remove("o");TZ=null};
+$("tzg").onclick=()=>{if(!TZ)return;setAct("Google Görevler’den aktarma");const now=Date.now();let nk=0,nf=0;const pend=[];
+  TZ.forEach(l=>(l.cands||[]).filter(c=>c.kind==="krt"&&c.sel).forEach(c=>{const hk=norm(c.holder),ex=holders(live("krt")).find(h=>h.key===hk),id=uid(),o={holder:ex&&ex.key?ex.name:c.holder,bank:c.bank,feature:c.feature,last4:c.last4,net:c.net,limit:0,type:c.type,cutDay:c.cutDay,time:"09:00",note:c.note,gid:c.gid};
+    o.name=cname(o);S.krt[id]=Object.assign(o,{u:now});pend.push({id,bank:o.bank,last4:o.last4,holder:o.holder,name:o.name,type:o.type});nk++}));
+  TZ.forEach(l=>(l.cands||[]).filter(c=>c.kind==="fee"&&c.sel).forEach(c=>{const cd=tFindCard(c.p,c.holder,pend),id=uid(),o={cardId:cd?cd.id:"",label:cd?cd.name:(c.ct||c.holder),type:cd?cd.type:c.type,date:c.date,time:"09:00",amount:c.amount||0,rep:"y",pre:1,cat:"Kart aidatı",dir:"out",dom:+c.date.slice(8,10),done:false,gid:c.gid};
+    if(c.note)o.note=c.note;S.fees[id]=Object.assign(o,{u:now});nf++}));
+  save();$("tz").classList.remove("o");TZ=null;toast(nk+" kart, "+nf+" hatırlatma aktarıldı",true)};
+
 /* ---------- Google Drive eşleşmesi ---------- */
 const GC="egetek_gcid",GT="egetek_gtok",GO="egetek_gon",GL="egetek_glast",GFILE="egetek-sync.json",GSCOPE="https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email",GE="egetek_gemail";
 const gId=()=>(localStorage.getItem(GC)||"").trim();
