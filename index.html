@@ -175,7 +175,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
   <div class="top"><div><div class="logo">Ödeme Takip</div><div class="m" id="ver" style="font-size:11px;margin:0">EGETEK Ödeme Takip</div></div>
   <div class="tb"><div class="dt" id="dt"></div><button class="ib" id="cl" style="display:none" aria-label="Drive eşleşmesi">☁</button><button class="ib" id="undo" title="Geri al" aria-label="Geri al" disabled>↶</button><button class="ib" id="bell" aria-label="Bildirimler">🔔<i id="bb"></i></button></div></div>
   <div class="ub" id="up"><div><b id="upt"></b><div id="upn"></div></div><button id="upb">⬆ Güncelle</button></div>
-  <div class="ub or" id="gb"><div>Son değişiklikler Drive’a gönderilmedi.</div><button id="gbb">Drive’a eşle</button></div>
+  <div class="ub or" id="gb"><div id="gbt"></div><button id="gbb">Drive’a eşle</button></div>
     <details class="strip" id="strip"><summary id="ssum"></summary><div class="al" id="ao"></div><div class="al" id="al"></div><div class="al" id="bn"></div></details>
   <div class="tabs"><button data-t="main" class="on"><i>🏠</i><span>Ana sayfa</span></button><button data-t="cards"><i>💳</i><span>Kartlarım</span></button><button data-t="rem"><i>🔔</i><span>Hatırlatma</span></button><button data-t="up"><i>📅</i><span>Yaklaşan</span></button><button data-t="hist"><i>🕘</i><span>Geçmiş</span></button><button data-t="set"><i>⚙️</i><span>Ayarlar</span></button></div>
   <div class="sec" id="t-set"><div class="c" id="fs">
@@ -326,7 +326,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 </div>
 <script>
 (()=>{
-const VER="1.29";
+const VER="1.30";
 const $=i=>document.getElementById(i),LS="egetek_kart_v2",OLD="egetek_kart_v1",PK="egetek_pin",LB="egetek_lastbackup",ENC="egetek_enc";
 const COLS=["krt","debts","fees","pays","cards","inst","ppl"];
 const BANKS=["Akbank","Garanti BBVA","İş Bankası","Yapı Kredi","Ziraat Bankası","Halkbank","Vakıfbank","QNB","DenizBank","TEB","ING","Enpara","Fibabanka","Şekerbank","Odeabank"];
@@ -1198,17 +1198,24 @@ async function gsync(manual){if(!gOn()||gBusy||wiping)return;gBusy=true;clearTim
     if(remote&&sig(m)!==before){S=m;COLS.forEach(k=>S[k]=S[k]||{});if((S.mig||1)<4)migrate4();ensurePeople();persist();prev=JSON.stringify(S);if(!openF)render();else{renderUp();renderHist();renderCards()}}
     if(!remote||sig(S)!==sig(remote)){const payload=JSON.stringify({egetek:1,enc:0,data:S,saved:Date.now()});if(f)await gfetch("https://www.googleapis.com/upload/drive/v3/files/"+f.id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:payload});else await gCreate(payload)}
     try{localStorage.setItem(GL,String(Date.now()));if((+localStorage.getItem(RK)||0)===rp)localStorage.removeItem(RK);if(dn===dirtyN)localStorage.removeItem(DK)}catch(e){}
-    setG("ok");renderBackup();if(manual)toast("Drive ile eşleşti")
+    gWant=false;setG("ok");renderBackup();if(manual)toast("Drive ile eşleşti")
   }catch(e){setG(e.code==="auth"?"need":"err",e.code==="auth"?"":(e&&e.message)||"Eşleşme hatası");if(manual&&e.code!=="auth")toast("Eşleşme olmadı: "+((e&&e.message)||""))}
   gBusy=false}
-function schedSync(){if(!gOn())return;clearTimeout(gTimer);if(gValidTok())gTimer=setTimeout(()=>gsync(false),3500);else if(gState!=="need")setG("need","Değişiklikler henüz eşlenmedi · ☁ simgesine dokun")}
+function schedSync(){if(!gOn())return;clearTimeout(gTimer);if(gValidTok())gTimer=setTimeout(()=>gsync(false),3500);else{gWant=true;loadGsi().catch(()=>{});if(gState!=="need")setG("need","Değişiklikler henüz eşlenmedi · ☁ simgesine dokun");else gBar()}}
 /* gönderilmemiş değişiklik */
-function gBar(){const need=gOn()&&localStorage.getItem(DK)==="1"&&(gState==="need"||gState==="err");$("gb").style.display=need?"flex":"none"}
+function gBar(){const on=gOn(),e=$("gb"),t=$("gbt"),dirty=localStorage.getItem(DK)==="1",need=on&&(gState==="need"||gState==="err"),busy=on&&gState==="busy";
+  e.style.display=need||busy?"flex":"none";e.classList.toggle("or",need);$("gbb").style.display=need?"":"none";
+  const l=+localStorage.getItem(GL)||0,m=Math.round((Date.now()-l)/6e4),a=!l?"":m<60?m+" dk önce":m<1440?Math.round(m/60)+" saat önce":ago(l);
+  t.textContent=busy?"☁ Drive’dan güncelleniyor…":dirty?"Son değişiklikler Drive’a gönderilmedi.":(a?"Son eşleme "+a+". ":"")+(gAuto&&Date.now()-gAuto<6e5?"Eşlemek için düğmeye bas.":"Ekrana dokununca güncellenir.")}
 $("gbb").onclick=()=>$("cl").onclick();
-/* bilgisayarda süresi dolan izin, sayfaya ilk tıklamada yenilenir */
-let gAuto=0;const isPC=()=>{try{return matchMedia("(pointer:fine) and (hover:hover)").matches&&!(navigator.maxTouchPoints>0&&/Android|iPhone|iPad/i.test(navigator.userAgent))}catch(e){return false}};
-document.addEventListener("click",e=>{if(!gOn()||gBusy||gValidTok()||!isPC()||Date.now()-gAuto<6e5||$("lock").classList.contains("o")||!(window.google&&google.accounts&&google.accounts.oauth2))return;
-  if(e.target.closest&&e.target.closest("#cl,#gbb,#gnow,#gcon,#gdis,#x-gt,#up,#rst,#rz"))return;gAuto=Date.now();gToken(false).then(()=>gsync(false)).catch(()=>setG("need"))});
+/* Süresi dolan izin, ilk dokunuşta/tıklamada yenilenir ve eşleme başlar (telefon ve bilgisayar).
+   gWant: program açıldığında, ekrana dönüldüğünde ya da gönderilmemiş değişiklik olduğunda istenir; kullanım ortasında araya girmez. */
+let gAuto=0,gWant=true;
+function gPrep(){if(!gOn()||gValidTok())return;gWant=true;loadGsi().catch(()=>{});if(gState!=="busy")setG("need")}
+document.addEventListener("click",e=>{if(!gOn()||!gWant||gBusy||gValidTok()||Date.now()-gAuto<6e5||$("lock").classList.contains("o")||!(window.google&&google.accounts&&google.accounts.oauth2))return;
+  if(e.target.closest&&e.target.closest("#cl,#gbb,#gnow,#gcon,#gdis,#x-gt,#up,#rst,#rz,#lock,#rs,#x-xin,#bk,#rzb,input,select,textarea,label,[data-a=bkp]"))return;
+  gAuto=Date.now();gToken(false).then(()=>{gAuto=0;return gsync(false)}).catch(()=>setG("need"))});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)gPrep()});
 $("cl").onclick=()=>{if(!gOn())return;gToken(false).then(()=>gsync(true)).catch(e=>setG("need",(e&&e.message)||""))};
 $("gcon").onclick=()=>{const id=$("gcid").value.trim();
   if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id)){alert("Client ID biçimi hatalı. “…apps.googleusercontent.com” ile bitmeli ve başında “http” gibi bir ek olmamalı.");return}

@@ -1,4 +1,4 @@
-const VER="1.29",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json"],REM="egetek-rem",TAG="egetek-ozet";
+const VER="1.30",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json"],REM="egetek-rem",TAG="egetek-ozet";
 /* Kurulum: dosyalar sunucudan taze alınır. index.html aynı sürümde değilse (yükleme yarım kaldıysa) kurulum iptal olur, sonra yeniden denenir. */
 self.addEventListener("install",e=>{e.waitUntil((async()=>{
   const got=[];for(const f of F){const r=await fetch(f,{cache:"reload"});if(!r.ok)throw new Error(f+" "+r.status);got.push([f,r])}
@@ -9,14 +9,16 @@ self.addEventListener("activate",e=>{e.waitUntil((async()=>{
   await self.clients.claim();
   /* beklenmez: bildirim takılsa da uygulamanın açılışını geciktirmesin */
   self.registration.getNotifications().then(L=>L.forEach(n=>{if(n.tag!==TAG)n.close()})).catch(()=>{}).then(check)})())});
+/* takılmaya karşı süre sınırı */
+const later=ms=>new Promise(r=>setTimeout(r,ms));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
   const root=new URL("./",location.href).pathname,p=u.pathname;if(/\/(surum\.json|sw\.js)$/.test(p))return;
   const f=p===root||p===root+"index.html"?"./index.html":F.find(x=>root+x.slice(2)===p);if(!f)return;
-  e.respondWith(caches.open(V).then(c=>c.match(f)).then(r=>r||fetch(e.request)))});
+  e.respondWith(Promise.race([caches.open(V).then(c=>c.match(f)).catch(()=>null),later(3000)]).then(r=>r||fetch(e.request)))});
 
 /* ---------- bildirimler: tek özet bildirim ---------- */
 let chain=Promise.resolve();
-const check=()=>chain=chain.then(remCheck).catch(()=>{});
+const check=()=>chain=chain.then(()=>Promise.race([remCheck(),later(10000)])).catch(()=>{});
 async function remCheck(){const c=await caches.open(REM),r=await c.match("rem.json");if(!r)return;const d=await r.json(),now=Date.now();
   const open=(await self.registration.getNotifications({tag:TAG}))[0];
   const act=d.on?d.list.filter(x=>x.at<=now&&now-x.at<864e5).sort((a,b)=>b.at-a.at):[];
