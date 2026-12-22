@@ -1,4 +1,4 @@
-const VER="1.30",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json"],REM="egetek-rem",TAG="egetek-ozet";
+const VER="1.31",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json","./icon-192.png","./icon-512.png","./icon-maske-512.png","./icon-180.png","./bildirim-96.png"],REM="egetek-rem",TAG="egetek-ozet";
 /* Kurulum: dosyalar sunucudan taze alınır. index.html aynı sürümde değilse (yükleme yarım kaldıysa) kurulum iptal olur, sonra yeniden denenir. */
 self.addEventListener("install",e=>{e.waitUntil((async()=>{
   const got=[];for(const f of F){const r=await fetch(f,{cache:"reload"});if(!r.ok)throw new Error(f+" "+r.status);got.push([f,r])}
@@ -27,7 +27,7 @@ async function remCheck(){const c=await caches.open(REM),r=await c.match("rem.js
   Object.keys(sh).forEach(k=>{if(!d.list.some(x=>x.k===k))delete sh[k]});
   if(!act.length){if(open)open.close()}
   else{const L=act.slice(0,6).map(x=>(act.length>1?"• ":"")+(act.length>1?x.t.replace(/\n/g," · "):x.t)),body=L.join("\n")+(act.length>6?"\n+"+(act.length-6)+" hatırlatma daha":"");
-    const o={body,icon:"icon.svg",badge:"icon.svg",tag:TAG},title=act.length>1?"Ödeme Takip · "+act.length+" hatırlatma":"EGETEK Ödeme Takip";
+    const o={body,icon:"icon-192.png",badge:"bildirim-96.png",tag:TAG},title=act.length>1?"Ödeme Takip · "+act.length+" hatırlatma":"EGETEK Ödeme Takip";
     if(fresh.length)await self.registration.showNotification(title,Object.assign(o,{renotify:true}));
     else if(open&&open.body!==body)await self.registration.showNotification(title,Object.assign(o,{silent:true}))}
   await c.put("shown.json",new Response(JSON.stringify(sh)))}
@@ -36,5 +36,5 @@ self.addEventListener("message",e=>{const m=e.data||{};
   if(m.t==="ver"&&e.ports[0])e.ports[0].postMessage(VER);
   else if(m.t==="skip")self.skipWaiting();
   else if(m.t==="rem")e.waitUntil(check());
-  else if(m.t==="test")e.waitUntil(self.registration.showNotification("EGETEK Ödeme Takip",{body:"Bildirimler açıldı",icon:"icon.svg",badge:"icon.svg",tag:"egetek-test"}))});
+  else if(m.t==="test")e.waitUntil(self.registration.showNotification("EGETEK Ödeme Takip",{body:"Bildirimler açıldı",icon:"icon-192.png",badge:"bildirim-96.png",tag:"egetek-test"}))});
 self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(L=>{for(const c of L){if("focus" in c)return c.focus()}return self.clients.openWindow("./index.html")}))});

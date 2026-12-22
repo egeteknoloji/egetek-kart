@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b5fff">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>EGETEK Ödeme Takip</title>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--tx:#161a22;--mu:#6b7280;--bd:#e3e6ec;--ac:#0b5fff;--ok:#12805c;--wr:#c2410c;--bad:#b42318;--acb:#0b5fff;--al-bg:#fff4e5;--al-tx:#7a3e00;--al-bd:#f5c37a;--ao-bg:#fdeceb;--ao-tx:#8a1c12;--ao-bd:#f0a8a2;--bn-bg:#e8f0ff;--bn-tx:#12307a;--bn-bd:#b6cdfb}
@@ -131,6 +133,9 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 }
 .ub{display:none;justify-content:space-between;align-items:center;gap:10px;background:var(--bn-bg);color:var(--bn-tx);border:1px solid var(--bn-bd);border-radius:10px;padding:8px 12px;margin:8px 0}
 .ub.or{background:var(--al-bg);color:var(--al-tx);border-color:var(--al-bd)}.ub>div{min-width:0;font-size:calc(var(--fs,15px) - 1px)}.ub button{flex:none;background:var(--acb);border-color:var(--acb);color:#fff;font-weight:600}
+.br{display:flex;align-items:center;gap:10px;min-width:0}.br img{flex:none;border-radius:9px}
+@media (max-width:520px){.br{gap:8px}.br img{width:34px;height:34px}.br .eg{display:none}.br .logo{font-size:17px}}
+@media (max-width:400px){.br{gap:6px}.br img{width:30px;height:30px}.br .logo{font-size:15.5px;letter-spacing:0}.tb{gap:4px}.tb .ib{width:40px}}
 </style>
 </head>
 <body>
@@ -172,7 +177,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
   <div style="margin-top:10px;display:grid;gap:6px"><button class="p" id="tzg">Aktar</button><button id="tzc">Vazgeç</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="w">
-  <div class="top"><div><div class="logo">Ödeme Takip</div><div class="m" id="ver" style="font-size:11px;margin:0">EGETEK Ödeme Takip</div></div>
+  <div class="top"><div class="br"><img src="icon.svg" alt="" width="40" height="40"><div><div class="logo"><span class="eg">EGETEK </span>Ödeme Takip</div><div class="m" id="ver" style="font-size:11px;margin:0">EGETEK Ödeme Takip</div></div></div>
   <div class="tb"><div class="dt" id="dt"></div><button class="ib" id="cl" style="display:none" aria-label="Drive eşleşmesi">☁</button><button class="ib" id="undo" title="Geri al" aria-label="Geri al" disabled>↶</button><button class="ib" id="bell" aria-label="Bildirimler">🔔<i id="bb"></i></button></div></div>
   <div class="ub" id="up"><div><b id="upt"></b><div id="upn"></div></div><button id="upb">⬆ Güncelle</button></div>
   <div class="ub or" id="gb"><div id="gbt"></div><button id="gbb">Drive’a eşle</button></div>
@@ -326,7 +331,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 </div>
 <script>
 (()=>{
-const VER="1.30";
+const VER="1.31";
 const $=i=>document.getElementById(i),LS="egetek_kart_v2",OLD="egetek_kart_v1",PK="egetek_pin",LB="egetek_lastbackup",ENC="egetek_enc";
 const COLS=["krt","debts","fees","pays","cards","inst","ppl"];
 const BANKS=["Akbank","Garanti BBVA","İş Bankası","Yapı Kredi","Ziraat Bankası","Halkbank","Vakıfbank","QNB","DenizBank","TEB","ING","Enpara","Fibabanka","Şekerbank","Odeabank"];
@@ -1321,7 +1326,7 @@ $("rzo").onclick=async()=>{if(norm($("rzt").value)!=="sifirla")return;$("rzo").d
   if(gOn()){try{localStorage.removeItem(GO);localStorage.removeItem(GT)}catch(e){}}
   clearRem().then(()=>location.reload())};
 /* ---------- güncelleme ---------- */
-$("ver").textContent="EGETEK Ödeme Takip v"+VER;$("ver2").textContent="EGETEK Ödeme Takip · Sürüm "+VER;
+$("ver").innerHTML='<span class="eg">EGETEK Ödeme Takip </span>v'+VER;$("ver2").textContent="EGETEK Ödeme Takip · Sürüm "+VER;
 let swReg=null,updating=false,updLast=0;
 const swVer=w=>new Promise(res=>{const c=new MessageChannel(),t=setTimeout(()=>res(""),4000);c.port1.onmessage=e=>{clearTimeout(t);res(String(e.data||""))};try{w.postMessage({t:"ver"},[c.port2])}catch(e){res("")}});
 const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);return x[0]>y[0]||(x[0]===y[0]&&(x[1]||0)>(y[1]||0))};
