@@ -1,4 +1,4 @@
-const VER="1.33",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json","./icon-192.png","./icon-512.png","./icon-maske-512.png","./icon-180.png","./bildirim-96.png"],REM="egetek-rem",TAG="egetek-ozet";
+const VER="1.34",V="egetek-v"+VER,F=["./index.html","./icon.svg","./manifest.json","./icon-192.png","./icon-512.png","./icon-maske-512.png","./icon-180.png","./bildirim-96.png"],REM="egetek-rem",TAG="egetek-ozet";
 /* Kurulum: dosyalar sunucudan taze alınır. index.html aynı sürümde değilse (yükleme yarım kaldıysa) kurulum iptal olur, sonra yeniden denenir. */
 self.addEventListener("install",e=>{e.waitUntil((async()=>{
   const got=[];for(const f of F){const r=await fetch(f,{cache:"reload"});if(!r.ok)throw new Error(f+" "+r.status);got.push([f,r])}

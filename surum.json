@@ -1,1 +1,1 @@
-{"surum": "1.33", "tarih": "2026-12-23", "notlar": ["Excel’e aktar ve Yedek al, dosyayı Drive’daki yedek klasörüne de koyar"]}
+{"surum":"1.34","tarih":"2026-12-23","notlar":["Sekmeler arası güvenli kayıt ve depolama hatası bildirimi","Ödeme ve bakiye tutarlılığı, kısmi hatırlatma ödemeleri","Cihaz bazlı Drive eşitleme, Excel doğrulaması ve gecikme bildirimleri"]}
