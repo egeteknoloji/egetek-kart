@@ -205,7 +205,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
     <h2 style="margin-top:14px">Otomatik günlük yedek</h2>
     <div class="m" id="bkt" style="margin-bottom:6px"></div>
     <div class="chips"><button class="p" id="bko">Otomatik yedeği aç</button><button id="bkl">Drive yedeklerinden dön…</button><button class="d" id="bkx">Kapat</button></div>
-    <div class="m" id="bkm">Her gün ilk eşlemede Drive’daki “EGETEK Ödeme Takip Yedek” klasörüne tarihli bir kopya yazılır. Son 1 yılın her günü, daha eskilerde her ayın ilk yedeği saklanır. <a id="bka" target="_blank" rel="noopener" style="color:var(--ac)">Klasörü aç</a></div>
+    <div class="m" id="bkm">Her gün ilk eşlemede Drive’daki “EGETEK Ödeme Takip Yedek” klasörüne tarihli bir kopya yazılır. Son 1 yılın her günü, daha eskilerde her ayın ilk yedeği saklanır. “Yedek al” ve “Excel’e aktar” dosyaları da bu klasöre konur, onlar kendiliğinden silinmez. <a id="bka" target="_blank" rel="noopener" style="color:var(--ac)">Klasörü aç</a></div>
     <h2 style="margin-top:14px">Güncelleme</h2>
     <div class="m" id="uvt" style="margin-bottom:6px"></div><button id="uck">Güncellemeyi denetle</button>
     <h2 style="margin-top:14px">Önceki kayıtlara dön</h2>
@@ -216,7 +216,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
     <label>Yazı boyutu</label><select id="fsz"><option value="15">Normal</option><option value="17.5">Büyük</option></select>
     <h2 style="margin-top:14px">Excel</h2>
     <div class="chips"><button class="p" id="x-xlsx">Excel’e aktar (tüm kayıtlar)</button><button id="x-xin">Excel’den yükle…</button></div><input type="file" id="xif" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
-    <div class="m">Kartlar (hesap kesim tarihine göre sıralı), Borçlar, Ödemeler, Hatırlatmalar ve Taksitler ayrı sayfalarda, düzenli tek bir .xlsx dosyası olarak iner. Excel’de düzenleyip aynı dosyayı geri yükleyebilirsin; yüklemeden önce özet gösterilir, hiçbir kayıt silinmez.</div>
+    <div class="m">Kartlar (hesap kesim tarihine göre sıralı), Borçlar, Ödemeler, Hatırlatmalar ve Taksitler ayrı sayfalarda, düzenli tek bir .xlsx dosyası olarak iner; otomatik yedek açıksa Drive’daki yedek klasörüne de konur. Excel’de düzenleyip aynı dosyayı geri yükleyebilirsin; yüklemeden önce özet gösterilir, hiçbir kayıt silinmez.</div>
     <h2 style="margin-top:14px">Google Görevler</h2>
     <button id="x-gt">Google Görevler’den aktar</button>
     <div class="m">Hesap kesim tarihi ve yıllık kart ücreti listelerini seçip kart / hatırlatma olarak aktarır. Yukarıdaki Google Client ID alanı dolu olmalı.</div>
@@ -337,7 +337,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 </div>
 <script>
 (()=>{
-const VER="1.32";
+const VER="1.33";
 const $=i=>document.getElementById(i),LS="egetek_kart_v2",OLD="egetek_kart_v1",PK="egetek_pin",LB="egetek_lastbackup",ENC="egetek_enc";
 const COLS=["krt","debts","fees","pays","cards","inst","ppl"];
 const BANKS=["Akbank","Garanti BBVA","İş Bankası","Yapı Kredi","Ziraat Bankası","Halkbank","Vakıfbank","QNB","DenizBank","TEB","ING","Enpara","Fibabanka","Şekerbank","Odeabank"];
@@ -696,8 +696,9 @@ async function doBackup(){
   const name="egetek-odeme-takip-yedek-"+ymd(new Date())+".json";let how="indirildi";
   try{const file=new File([payload],name,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"EGETEK Ödeme Takip yedeği"});how="paylaşıldı"}else dlFile(name,"application/json",payload)}
-  catch(e){if(e&&e.name==="AbortError")return;dlFile(name,"application/json",payload)}
-  localStorage.setItem(LB,String(Date.now()));$("st").textContent="Yedek "+how+". Dosyayı Drive’a kaydettiğinden emin ol.";renderBackup();
+  catch(e){if(e&&e.name==="AbortError")how="";else dlFile(name,"application/json",payload)}
+  const dr=await bkSend(name.replace("yedek-","yedek-elle-"),"application/json",payload,"Yedek",!!how);if(!how&&!dr)return;
+  localStorage.setItem(LB,String(Date.now()));$("st").textContent=!how?"Yedek Drive’a kaydedildi.":"Yedek "+how+(dr?", Drive’daki yedek klasörüne de kaydedildi.":". Dosyayı güvenli bir yerde sakla.");renderBackup();
 }
 const countLive=o=>Object.keys(o||{}).filter(k=>o[k]&&!o[k].del).length;
 function sanitize(d){if(!d||typeof d!=="object")return null;const o={mig:Math.min(+d.mig||1,3)};let any=false;COLS.forEach(c=>{o[c]={};const x=d[c];if(x&&typeof x==="object")Object.keys(x).forEach(k=>{if(x[k]&&typeof x[k]==="object"){o[c][k]=x[k];any=true}})});return any||d.krt||d.debts?o:null}
@@ -732,7 +733,7 @@ function lock(){if(localStorage.getItem(PK)){$("lock").classList.add("o");$("pin
 $("un").onclick=async()=>{if(await hash($("pin").value)===localStorage.getItem(PK)){$("lock").classList.remove("o");last=Date.now()}else $("pe").textContent="PIN yanlış"};
 $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("un").click()});
 $("fg").onclick=()=>{if(!confirm("PIN sıfırlanacak, bu cihazdaki kayıtlar silinecek ve Google Drive bağlantısı kesilecek. Drive’daki eşleşme dosyası silinmez; Ayarlar’dan Google ile yeniden bağlanınca kayıtlar geri gelir. Devam?"))return;
-  wiping=true;clearTimeout(gTimer);gRevoke();[PK,LS,OLD,LB,NK,NC,GO,GT,GE,GL,GU,DK,RK,BK,BD,BE,BF].forEach(k=>localStorage.removeItem(k));clearRem().then(()=>location.reload())};
+  wiping=true;clearTimeout(gTimer);gRevoke();[PK,LS,OLD,LB,NK,NC,GO,GT,GE,GL,GU,DK,RK,BK,BD,BE,BF,BP].forEach(k=>localStorage.removeItem(k));clearRem().then(()=>location.reload())};
 $("sp").onclick=async()=>{const p=$("np").value;if(!/^\d{4,8}$/.test(p)){alert("PIN 4-8 rakam olmalı.");return}localStorage.setItem(PK,await hash(p));$("np").value="";alert("PIN belirlendi.")};
 $("rp").onclick=()=>{if(confirm("PIN kaldırılsın mı?")){localStorage.removeItem(PK);alert("PIN kaldırıldı.")}};
 ["click","keydown","touchstart"].forEach(e=>document.addEventListener(e,()=>{last=Date.now()},true));
@@ -1062,7 +1063,7 @@ function xBuild(){const ct=['<?xml version="1.0" encoding="UTF-8" standalone="ye
   const files=[["[Content_Types].xml",ct.join("")],["_rels/.rels",root],["xl/workbook.xml",wb],["xl/_rels/workbook.xml.rels",wr],["xl/styles.xml",st]].concat(sheets.map((x,i)=>["xl/worksheets/sheet"+(i+1)+".xml",x]));
   return zipStore(files.map(([n,t])=>[n,XE.encode(t)]))}
 $("x-xlsx").onclick=()=>{if(!SHEETS.some(s=>S[s.k]&&s.rows().length)){alert("Aktarılacak kayıt yok.");return}
-  try{dlFile("egetek-odeme-takip-kayitlar-"+ymd(new Date())+".xlsx",XMIME,xBuild());toast("Excel dosyası hazır")}catch(e){alert("Excel dosyası oluşturulamadı: "+(e.message||e))}};
+  try{const n="egetek-odeme-takip-kayitlar-"+ymd(new Date())+".xlsx",f=xBuild();dlFile(n,XMIME,f);toast(bkOn()?"Excel indirildi, Drive’a kaydediliyor…":"Excel dosyası hazır");bkSend(n,XMIME,f,"Excel",true)}catch(e){alert("Excel dosyası oluşturulamadı: "+(e.message||e))}};
 /* --- okuma --- */
 function unzipIdx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
   if(e<0)throw new Error("Geçerli bir .xlsx dosyası değil");const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
@@ -1191,7 +1192,8 @@ async function bPut(dir,name){const b="egetek"+Date.now(),body=`--${b}\r\nConten
 /* silinecekler: 1 yıldan eski olup ayının ilk yedeği olmayanlar */
 function bOld(F){const t=new Date(),lim=ymd(new Date(t.getFullYear()-1,t.getMonth(),t.getDate())),first={};F.filter(f=>!f.pre).sort((a,b)=>a.day.localeCompare(b.day)).forEach(f=>{const m=f.day.slice(0,7);if(!first[m])first[m]=f.id});
   return F.filter(f=>f.day<lim&&first[f.day.slice(0,7)]!==f.id)}
-async function bkRun(manual){if(bkBusy||wiping||!bkOn()||!gValidTok())return;const day=ymd(new Date());if(!manual&&localStorage.getItem(BD)===day)return;
+async function bkRun(manual){if(bkFlag()===null&&bkScope())localStorage.setItem(BK,"1");
+  if(bkBusy||wiping||!bkOn()||!gValidTok())return;const day=ymd(new Date());if(!manual&&localStorage.getItem(BD)===day)return;
   if(!bkScope()){renderBk();return}if(!live("krt").length&&!debts().length&&!live("fees").length)return;
   bkBusy=true;renderBk();try{const dir=await bFolder(true),F=await bFiles(dir);if(!F.some(f=>f.day===day&&!f.pre))await bPut(dir,BNAME+day+".json");
     localStorage.setItem(BD,day);localStorage.removeItem(BE);
@@ -1199,12 +1201,27 @@ async function bkRun(manual){if(bkBusy||wiping||!bkOn()||!gValidTok())return;con
     for(const f of bOld(F).slice(0,50))await bfetch(DAPI+"/"+f.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:'{"trashed":true}'})}
   catch(e){if(localStorage.getItem(BD)!==day)try{localStorage.setItem(BE,(e&&e.message)||"Bilinmeyen hata")}catch(x){}}
   bkBusy=false;renderBk()}
+/* Elle alınan dosyalar (Excel, Yedek al) da aynı klasöre gider. Aynı günün dosyası yenilenir, 1 yıl temizliğine girmez.
+   Gönderilemeyen dosya bekletilir, sonraki eşlemede gider. */
+const BP="egetek_bkpend";
+const bPend=()=>{try{return JSON.parse(localStorage.getItem(BP)||"{}")||{}}catch(e){return{}}};
+let bkFl=null;
+function bkFlush(){return bkFl||(bkFl=(async()=>{const P=bPend();if(!Object.keys(P).length)return;const dir=await bFolder(true);
+  for(const name of Object.keys(P)){const f=P[name],bin=Uint8Array.from(atob(f.b),c=>c.charCodeAt(0)),L=await bList("'"+dir+"' in parents and trashed=false and name='"+name+"' and appProperties has { key='egetek' and value='elle' }");
+    if(L[0])await bfetch(UAPI+"/"+L[0].id+"?uploadType=media&fields=id",{method:"PATCH",headers:{"Content-Type":f.t},body:new Blob([bin],{type:f.t})});
+    else{const b="egetek"+Date.now();await bfetch(UAPI+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[dir],mimeType:f.t,appProperties:{egetek:"elle"}})}\r\n--${b}\r\nContent-Type: ${f.t}\r\n\r\n`,bin,`\r\n--${b}--`])})}
+    const Q=bPend();if(Q[name]&&Q[name].at===f.at){delete Q[name];if(Object.keys(Q).length)localStorage.setItem(BP,JSON.stringify(Q));else localStorage.removeItem(BP)}}})().finally(()=>{bkFl=null}))}
+/* what: ekranda yazacak ad; got: dosya cihaza da indi mi */
+async function bkSend(name,type,data,what,got){if(!bkOn())return false;const pre=got?what+" indirildi":what;
+  try{const buf=await new Blob([data]).arrayBuffer(),P=bPend();P[name]={t:type,b:toB64(buf),at:Date.now()+Math.random()};localStorage.setItem(BP,JSON.stringify(P))}catch(e){toast(pre+", ama Drive’a gönderilemedi");return false}
+  try{if(bkFl)await bkFl.catch(()=>{});await gToken(false);if(!bkScope())throw new Error("izin yok");await bkFlush();toast(pre+(got?" ve Drive’a da kaydedildi":" Drive’a kaydedildi"));renderBk();if(gWant)gsync(false);return true}
+  catch(e){toast(pre+(got?". ":" ")+"Drive’a şimdi gönderilemedi, sonraki eşlemede gidecek");renderBk();return false}}
 function renderBk(){const on=bkOn(),d=localStorage.getItem(BD),er=localStorage.getItem(BE),t=$("bkt"),fo=localStorage.getItem(BF);
   $("bko").style.display=on&&(bkScope()||!gValidTok())?"none":"";$("bkl").style.display=$("bkx").style.display=on?"":"none";$("bka").style.display=on&&fo?"":"none";if(fo)$("bka").href="https://drive.google.com/drive/folders/"+fo;
-  t.style.color=on&&er?"var(--bad)":"";t.textContent=!gOn()?"Önce yukarıdan Google ile bağlan.":!on?"Kapalı. Açmak için Google’dan bir kez ek izin gerekir.":bkBusy?"Yedekleniyor…":er?"Yedek alınamadı: "+er:d?"Açık · son yedek: "+fdl(d):"Açık · ilk eşlemede yedek alınacak"}
+  t.style.color=on&&er?"var(--bad)":"";t.textContent=!gOn()?"Önce yukarıdan Google ile bağlan.":!on?"Kapalı. Açmak için Google’dan bir kez ek izin gerekir.":bkBusy?"Yedekleniyor…":er?"Yedek alınamadı: "+er:d?"Açık · son yedek: "+fdl(d)+(Object.keys(bPend()).length?" · gönderilmeyi bekleyen dosya var":""):"Açık · ilk eşlemede yedek alınacak"}
 $("bko").onclick=async()=>{if(!gOn()){alert("Önce Google ile bağlan.");return}const old=localStorage.getItem(GT);bkWant=true;localStorage.removeItem(GT);
   try{await gToken(false);bkWant=false;if(!bkScope())throw new Error("Google ekranında dosya oluşturma izni işaretlenmedi. Tekrar dene ve kutuyu işaretle.");
-    localStorage.setItem(BK,"1");localStorage.removeItem(BE);await gsync(false);await bkRun(true);if(!localStorage.getItem(BE))toast("Otomatik yedek açıldı")}
+    localStorage.setItem(BK,"1");localStorage.removeItem(BE);await gsync(false);await bkFlush().catch(()=>{});await bkRun(true);if(!localStorage.getItem(BE))toast("Otomatik yedek açıldı")}
   catch(e){bkWant=false;if(!gValidTok()&&old)localStorage.setItem(GT,old);alert("Otomatik yedek açılamadı: "+((e&&e.message)||""))}
   renderBk()};
 $("bkx").onclick=()=>{if(!confirm("Otomatik yedek bu cihazda kapatılsın mı? Drive’daki yedekler silinmez."))return;localStorage.setItem(BK,"0");renderBk()};
@@ -1255,7 +1272,7 @@ async function gsync(manual){if(!gOn()||gBusy||wiping)return;gBusy=true;clearTim
     if(remote&&sig(m)!==before){S=m;COLS.forEach(k=>S[k]=S[k]||{});if((S.mig||1)<4)migrate4();ensurePeople();persist();prev=JSON.stringify(S);if(!openF)render();else{renderUp();renderHist();renderCards()}}
     if(!remote||sig(S)!==sig(remote)){const payload=JSON.stringify({egetek:1,enc:0,data:S,saved:Date.now()});if(f)await gfetch("https://www.googleapis.com/upload/drive/v3/files/"+f.id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:payload});else await gCreate(payload)}
     try{localStorage.setItem(GL,String(Date.now()));if((+localStorage.getItem(RK)||0)===rp)localStorage.removeItem(RK);if(dn===dirtyN)localStorage.removeItem(DK)}catch(e){}
-    gWant=false;setG("ok");renderBackup();setTimeout(()=>bkRun(false),0);if(manual)toast("Drive ile eşleşti")
+    gWant=false;setG("ok");renderBackup();setTimeout(()=>{(bkOn()&&bkScope()?bkFlush():Promise.resolve()).catch(()=>{}).then(()=>bkRun(false))},0);if(manual)toast("Drive ile eşleşti")
   }catch(e){setG(e.code==="auth"?"need":"err",e.code==="auth"?"":(e&&e.message)||"Eşleşme hatası");if(manual&&e.code!=="auth")toast("Eşleşme olmadı: "+((e&&e.message)||""))}
   gBusy=false}
 function schedSync(){if(!gOn())return;clearTimeout(gTimer);if(gValidTok())gTimer=setTimeout(()=>gsync(false),3500);else{gWant=true;loadGsi().catch(()=>{});if(gState!=="need")setG("need","Değişiklikler henüz eşlenmedi · ☁ simgesine dokun");else gBar()}}
@@ -1270,7 +1287,7 @@ $("gbb").onclick=()=>$("cl").onclick();
 let gAuto=0,gWant=true;
 function gPrep(){if(!gOn()||gValidTok())return;gWant=true;loadGsi().catch(()=>{});if(gState!=="busy")setG("need")}
 document.addEventListener("click",e=>{if(!gOn()||!gWant||gBusy||gValidTok()||Date.now()-gAuto<6e5||$("lock").classList.contains("o")||!(window.google&&google.accounts&&google.accounts.oauth2))return;
-  if(e.target.closest&&e.target.closest("#cl,#gbb,#gnow,#gcon,#gdis,#bko,#bkl,#x-gt,#up,#rst,#rz,#lock,#rs,#x-xin,#bk,#rzb,input,select,textarea,label,[data-a=bkp]"))return;
+  if(e.target.closest&&e.target.closest("#cl,#gbb,#gnow,#gcon,#gdis,#bko,#bkl,#x-xlsx,#x-gt,#up,#rst,#rz,#lock,#rs,#x-xin,#bk,#rzb,input,select,textarea,label,[data-a=bkp]"))return;
   gAuto=Date.now();gToken(false).then(()=>{gAuto=0;return gsync(false)}).catch(()=>setG("need"))});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)gPrep()});
 $("cl").onclick=()=>{if(!gOn())return;gToken(false).then(()=>gsync(true)).catch(e=>setG("need",(e&&e.message)||""))};
@@ -1281,7 +1298,7 @@ $("gcon").onclick=()=>{const id=$("gcid").value.trim();
   setG("busy");gToken(true).then(()=>{localStorage.setItem(GO,"1");return gsync(true)}).catch(e=>{setG("err",(e&&e.message)||"Bağlanılamadı");alert("Bağlanılamadı: "+((e&&e.message)||"")+"\nClient ID’yi ve yetkili adresi (https://egeteknoloji.github.io) kontrol et.")})};
 $("gnow").onclick=()=>{if(!gOn()){alert("Önce Google ile bağlan.");return}$("cl").onclick()};
 $("gdis").onclick=()=>{if(!confirm("Bağlantı kesilsin mi? Drive’daki eşleşme dosyası silinmez, bu cihazdaki veriler kalır."))return;
-  gRevoke();localStorage.removeItem(DK);[BK,BD,BE,BF].forEach(k=>localStorage.removeItem(k));setTimeout(renderBk,0);
+  gRevoke();localStorage.removeItem(DK);[BK,BD,BE,BF,BP].forEach(k=>localStorage.removeItem(k));setTimeout(renderBk,0);
   ["egetek_gon","egetek_gtok","egetek_gemail"].forEach(k=>localStorage.removeItem(k));setG("off");gBar()};
 function gRevoke(){const t=gValidTok();try{if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&gOn()&&gValidTok()&&Date.now()-(+localStorage.getItem(GL)||0)>60000)gsync(false)});
@@ -1374,7 +1391,7 @@ $("rzo").onclick=async()=>{if(norm($("rzt").value)!=="sifirla")return;$("rzo").d
   if(gOn()&&$("rzd").checked){try{const f=await gFind();if(f)await gfetch("https://www.googleapis.com/drive/v3/files/"+f.id,{method:"DELETE"})}
     catch(e){$("rze").textContent="Drive’a ulaşılamadı: "+((e&&e.message)||"")+". ☁ simgesine dokunup tekrar dene ya da kutuyu kaldır.";$("rzo").disabled=false;return}}
   wiping=true;clearTimeout(gTimer);
-  ["egetek_kart_v2","egetek_kart_v1",LB,NK,NC,GL,GU,DK,RK,BK,BD,BE,BF,"egetek_grp","egetek_strip"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ["egetek_kart_v2","egetek_kart_v1",LB,NK,NC,GL,GU,DK,RK,BK,BD,BE,BF,BP,"egetek_grp","egetek_strip"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   if(gOn()){try{localStorage.removeItem(GO);localStorage.removeItem(GT)}catch(e){}}
   clearRem().then(()=>location.reload())};
 /* ---------- güncelleme ---------- */
