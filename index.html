@@ -136,6 +136,11 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 .br{display:flex;align-items:center;gap:10px;min-width:0}.br img{flex:none;border-radius:9px}
 @media (max-width:520px){.br{gap:8px}.br img{width:34px;height:34px}.br .eg{display:none}.br .logo{font-size:17px}}
 @media (max-width:400px){.br{gap:6px}.br img{width:30px;height:30px}.br .logo{font-size:15.5px;letter-spacing:0}.tb{gap:4px}.tb .ib{width:40px}}
+.tdb{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--bd);border-radius:14px;padding:12px 16px;margin:12px 0}
+.tdb.due{border-color:var(--wr)}.tdb.ok{border-color:var(--ok)}.tdt{display:block;font-weight:600}.tdb.ok .tdt{color:var(--ok)}.tdb.due .tdt{color:var(--wr)}
+.tdl{display:block;color:var(--mu);font-size:calc(var(--fs,15px) - 2px);margin-top:3px;font-weight:400}
+.tdh,.tdh:hover{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;color:inherit;min-height:44px}.tdh>span{min-width:0}.tdh b{font-size:24px;white-space:nowrap}.tdb .tn{min-width:0}.tdb .tr .p{flex:none}
+@media (min-width:1000px){#side .tdb{margin-top:0}}
 </style>
 </head>
 <body>
@@ -337,7 +342,7 @@ button.lnk{border:0;background:none;color:var(--ac);padding:6px 0;min-height:40p
 </div>
 <script>
 (()=>{
-const VER="1.34";
+const VER="1.35";
 const $=i=>document.getElementById(i),LS="egetek_kart_v2",OLD="egetek_kart_v1",PK="egetek_pin",LB="egetek_lastbackup",ENC="egetek_enc";
 const COLS=["krt","debts","fees","pays","cards","inst","ppl"];
 const BANKS=["Akbank","Garanti BBVA","İş Bankası","Yapı Kredi","Ziraat Bankası","Halkbank","Vakıfbank","QNB","DenizBank","TEB","ING","Enpara","Fibabanka","Şekerbank","Odeabank"];
@@ -628,7 +633,7 @@ function renderMain(){
   const hs=holders(live("krt"));
   $("qh").innerHTML=tk.length&&!pers?hs.filter(x=>x.key&&matches(x.key,tk)).slice(0,6).map(x=>`<button data-a="pers" data-i="${esc(x.key)}">${pdot(x.key)}${esc(x.name)}</button>`).join(""):"";
   $("pr").innerHTML=pers?personHtml(pers):"";
-  $("today").innerHTML="";
+  $("today").innerHTML=dueBox();
   setBadge(todayItems(()=>true,()=>true).filter(x=>x.r<=2&&!x.inn&&x.a!=="tfnew").length);
   const other=D.filter(d=>(d.period?!d.done&&orphan(d):!(d.done&&d.hidden))&&okx(d)&&!pers&&(!tk.length||matches(norm((d.label||"")+" "+(d.note||"")),tk))).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.due).localeCompare(String(b.due)));
   $("dl").innerHTML=other.map(d=>`<div class="c ${!d.done&&dl(d.due+"T00:00")<0?"od":""}"><div class="r"><div class="t">${dot(d)}${esc(lab(d))}</div><span class="b tc">${tname(d.type)}</span></div>${debtBlock(d,false)}</div>`).join("")||'<div class="m">Kartsız borç yok.</div>';
@@ -988,6 +993,7 @@ document.addEventListener("click",e=>{const t=(e.target.closest&&e.target.closes
   else if(a==="pclose"){pers="";renderMain()}
   else if(a==="rper"){repOpen[i]=!repOpen[i];renderRep()}
   else if(a==="tall"){todayAll=!todayAll;renderMain()}
+  else if(a==="tdo"){tdOpen=!tdOpen;renderMain()}
   else if(a==="tfnew"){if(cardOf(i)){grp.b=true;startForm(i,"new")}}
   else if(a==="fsug"){if(openF){fv.day=i;fv.due=dueFrom(openF.last,i);$("fday").value=String(i);$("fdt").value=fv.due;$("fdtx").textContent=dueText(fv.due);if(!fv.amount&&$("fa"))$("fa").focus()}}
   else if(a==="pcol"){const c=t.getAttribute("data-c");setAct("Kişi rengi");S.ppl[i]=Object.assign({},S.ppl[i],{color:c,u:Date.now()});save()}
@@ -1545,7 +1551,7 @@ setInterval(()=>{if(!document.hidden&&gOn()&&gValidTok()&&!gBusy)gsync(false)},5
 $("gcid").value=gId();setG(gOn()?(gValidTok()?"busy":"need"):"off");
 if(gOn()){if(gValidTok())setTimeout(()=>gsync(false),700);else loadGsi().catch(()=>{})}
 /* ---------- v1.10: Bugün paneli, takvim, + düğmesi, kısayollar ---------- */
-let todayAll=false,uv="list",calM=nowIdx(),calSel="",bdg=-1;
+let tdOpen=false,todayAll=false,uv="list",calM=nowIdx(),calSel="",bdg=-1;
 function goTab(t){const b=document.querySelector('.tabs button[data-t="'+t+'"]');if(b)b.click()}
 function setKv(v){const b=document.querySelector('[data-kv="'+v+'"]');if(b)b.click()}
 function setBadge(n){if(n===bdg)return;bdg=n;try{if(n>0&&navigator.setAppBadge)Promise.resolve(navigator.setAppBadge(n)).catch(()=>{});else if(navigator.clearAppBadge)Promise.resolve(navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
@@ -1558,6 +1564,20 @@ function todayItems(okx,okc){const L=[];
   live("krt").forEach(c=>{if(!okc(c))return;const s=cardState(c);if(s.st!=="need")return;const ag=Math.floor((Date.now()-s.ci.last)/864e5);
     L.push({r:ag>=2?1:2.5,id:c.id,a:"tfnew",btn:"Borç gir",c,name:cname(c),amt:0,sub:"Borç girilmedi · hesap kesim "+(ag>0?ag+" gün önce":"bugün"),ord:ymd(s.ci.last)})});
   return L.sort((a,b)=>a.r-b.r||String(a.ord).localeCompare(String(b.ord)))}
+/* Ana ekrandaki "Bugün ödenecek" kutusu: son günü bugün olan borçlar + hatırlatmalar (tahsilat hariç) */
+function dueBox(){
+  const A=debts().filter(d=>!d.done&&d.due).map(d=>({x:d,k:dl(d.due+"T00:00"),a:"dp",sub:"Kart / borç"})).concat(live("fees").filter(f=>!f.done&&f.dir!=="in").map(f=>({x:f,k:dl(f.date+"T00:00"),a:"fpay",sub:feeKind(f)})));
+  if(!A.length&&!debts().length&&!live("krt").length)return"";
+  const sum=L=>L.reduce((t,i)=>t+cents(rem(i.x)),0)/100,ti=ymd(new Date()),T=A.filter(i=>i.k===0).sort((a,b)=>rem(b.x)-rem(a.x)),O=A.filter(i=>i.k<0),Y=A.filter(i=>i.k===1),W=A.filter(i=>i.k>=0&&i.k<=7),N=A.filter(i=>i.k>0).sort((a,b)=>a.k-b.k);
+  const paid=live("pays").filter(p=>p.date===ti).reduce((t,p)=>t+cents(p.amount),0)/100,noAmt=T.filter(i=>!(rem(i.x)>0)).length,done=!T.length&&(paid>0||debts().some(d=>d.done&&d.due===ti));
+  const ov=O.length?`<div class="tdl" style="color:var(--bad);font-weight:600">Gecikmiş: ${O.length} ödeme · ${tl(sum(O))}</div>`:"",pd=paid>0?`<div class="tdl">Bugün ödenen: ${tl(paid)}</div>`:"";
+  if(!T.length){const n=N[0],same=n?N.filter(i=>i.k===n.k):[];
+    return `<div class="tdb ${done?"ok":""}"><div class="tdt">${done?"Bugünün ödemeleri tamam ✓":"Bugün ödeme yok"}</div>${pd}${n?`<div class="tdl">Sıradaki: ${fdl(ymd(new Date(new Date().setHours(12,0,0,0)+n.k*864e5)))} · ${tl(sum(same))}${same.length>1?` (${same.length} ödeme)`:""}</div>`:""}${ov}</div>`}
+  const ft=[Y.length?"Yarın: "+tl(sum(Y)):"",W.length>T.length?"7 gün içinde: "+tl(sum(W)):""].filter(Boolean).join(" · ");
+  return `<div class="tdb due"><button class="tdh" data-a="tdo" aria-expanded="${tdOpen}"><span><span class="tdt">Bugün ödenecek</span><span class="tdl">${T.length} ödeme ${tdOpen?"▴":"▾"}</span></span><b>${tl(sum(T))}</b></button>`+
+    (noAmt?`<div class="tdl" style="color:var(--wr)">${noAmt} ödemenin tutarı girilmemiş, toplamda yok.</div>`:"")+
+    (tdOpen?T.map(i=>{const c=cardOf(i.x.cardId);return `<div class="tr"><div class="tn">${c?cdot(c):""}<b>${esc(lab(i.x))}</b><div class="m">${esc(c&&c.holder?c.holder:i.sub)} · ${rem(i.x)>0?tl(rem(i.x)):"tutar girilmemiş"}${+i.x.paidAmt>0?" kaldı":""}</div></div><button class="p" data-a="${i.a}" data-i="${i.x.id}">Ödeme yap</button></div>`}).join(""):"")+
+    pd+(ft?`<div class="tdl">${ft}</div>`:"")+ov+`</div>`}
 function todayHtml(okx,okc){
   if(!live("krt").length&&!debts().length&&!live("fees").length)return"";
   const L=todayItems(okx,okc),show=todayAll?L:L.slice(0,3);let n=0,sum=0;
